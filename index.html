@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CheckOut Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, onValue, set } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+const cfg = {
+    apiKey: "AIzaSyDb8CrDGHY7wElUWpLAK7ML-l60h1IbfhE",
+    authDomain: "hotel-checkout-b97ec.firebaseapp.com",
+    databaseURL: "https://hotel-checkout-b97ec-default-rtdb.firebaseio.com",
+    projectId: "hotel-checkout-b97ec",
+    storageBucket: "hotel-checkout-b97ec.firebasestorage.app",
+    messagingSenderId: "731535461131",
+    appId: "1:731535461131:web:b226f3dd2c9863d5a6700e",
+    measurementId: "G-6F2N3XYK1R"
+};
+const ready = !cfg.apiKey.includes('REPLACE');
+try {
+  if (ready) {
+    const app = initializeApp(cfg);
+    const db = getDatabase(app);
+    const roomsRef = ref(db, 'checkout/rooms');
+    window._fb = { db, ref, set, onValue, roomsRef, ready: true };
+  } else { window._fb = { ready: false }; }
+} catch(e) { window._fb = { ready: false }; }
+window.dispatchEvent(new Event('fb-ready'));
+</script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Outfit',sans-serif;background:#EEF4FF;color:#0F1C3F;font-size:15px}
+
+/* VARIABLES */
+:root{
+  --blue:#1A56DB;--blue2:#1E429F;--blue3:#EEF4FF;--blue4:#C7D9FA;
+  --white:#fff;--off:#F5F9FF;--border:#D1E0FA;--border2:#E8F0FD;
+  --text:#0F1C3F;--text2:#3B5FB8;--text3:#7B93C8;
+  --green:#0B7B4E;--gbg:#DCFCE7;--gbrd:#86EFAC;
+  --red:#C0392B;--rbg:#FEE2E2;--rbrd:#FCA5A5;
+  --amber:#92400E;--abg:#FEF3C7;--abrd:#FCD34D;
+  --nav:58px;--bot:68px;--r:14px;--rs:9px
+}
+
+/* LOGIN */
+#login{position:fixed;inset:0;background:linear-gradient(150deg,#1A56DB,#0F1C3F);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;z-index:1000;transition:opacity .4s,transform .4s}
+#login.hide{opacity:0;transform:scale(1.03);pointer-events:none}
+.l-icon{font-size:3rem;margin-bottom:8px}
+.l-title{font-size:1.7rem;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:4px}
+.l-sub{font-size:.85rem;color:rgba(255,255,255,.5);margin-bottom:32px}
+.l-box{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);
+  border-radius:18px;padding:26px 22px;width:100%;max-width:360px;backdrop-filter:blur(12px)}
+.l-label{display:block;font-size:.7rem;font-weight:700;color:rgba(255,255,255,.55);
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.l-input{width:100%;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);
+  border-radius:10px;padding:13px 15px;color:#fff;font-family:'Outfit',sans-serif;
+  font-size:1rem;outline:none;margin-bottom:14px;transition:border-color .2s}
+.l-input:focus{border-color:rgba(255,255,255,.6)}
+.l-input::placeholder{color:rgba(255,255,255,.3)}
+.l-btn{width:100%;padding:13px;background:#fff;color:#1E429F;border:none;
+  border-radius:10px;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:800;
+  cursor:pointer;transition:all .18s;margin-top:4px}
+.l-btn:hover{background:#EEF4FF}
+.l-btn:active{transform:scale(.98)}
+.l-err{color:#FCA5A5;font-size:.82rem;font-weight:600;text-align:center;
+  margin-top:10px;min-height:18px}
+
+/* APP */
+#app{display:none;height:100%}
+#app.show{display:block}
+
+/* TOPNAV */
+.topnav{position:fixed;top:0;left:0;right:0;height:var(--nav);background:var(--blue);
+  display:flex;align-items:center;justify-content:space-between;padding:0 14px;
+  z-index:100;box-shadow:0 2px 12px rgba(26,86,219,.35)}
+.n-logo{font-size:1rem;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.n-icon{width:30px;height:30px;background:rgba(255,255,255,.2);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.n-right{display:flex;align-items:center;gap:8px}
+.n-sync{display:flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;
+  color:rgba(255,255,255,.8)}
+.n-dot{width:7px;height:7px;border-radius:50%;background:#4ADE80;animation:pulse 1.8s infinite}
+.n-dot.off{background:#FBBF24;animation:none}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.7)}}
+.n-user{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);
+  border-radius:20px;padding:5px 11px;font-size:.78rem;font-weight:700;color:#fff}
+.n-avatar{width:20px;height:20px;background:rgba(255,255,255,.3);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:800}
+.n-logout{background:rgba(255,255,255,.15);border:none;color:#fff;
+  width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:.9rem;
+  display:flex;align-items:center;justify-content:center;transition:background .15s}
+.n-logout:hover{background:rgba(255,255,255,.25)}
+
+/* PAGES */
+.wrap{position:fixed;top:var(--nav);bottom:var(--bot);left:0;right:0;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EEF4FF}
+.page{display:none;padding:14px;min-height:100%;animation:up .22s ease}
+.page.active{display:block}
+@keyframes up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* BOTTOMNAV */
+.botnav{position:fixed;bottom:0;left:0;right:0;height:var(--bot);
+  background:#fff;border-top:1.5px solid var(--border);display:flex;
+  align-items:center;padding-bottom:env(safe-area-inset-bottom);z-index:100}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;border:none;background:transparent;color:var(--text3);
+  cursor:pointer;padding:8px 4px;transition:color .18s;position:relative}
+.bn.active{color:var(--blue)}
+.bn.active .bn-iw{background:var(--blue3)}
+.bn-iw{width:38px;height:28px;border-radius:14px;display:flex;align-items:center;
+  justify-content:center;font-size:1.1rem;transition:background .18s}
+.bn-lbl{font-size:.62rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.bn-badge{position:absolute;top:4px;right:calc(50% - 20px);background:var(--red);
+  color:#fff;font-size:.58rem;font-weight:800;min-width:15px;height:15px;
+  border-radius:8px;padding:0 3px;display:none;align-items:center;justify-content:center}
+
+/* CARDS */
+.card{background:#fff;border:1.5px solid var(--border);border-radius:var(--r);
+  overflow:hidden;margin-bottom:12px}
+.card-h{padding:12px 15px;border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:space-between;background:var(--blue3)}
+.card-t{font-size:.87rem;font-weight:700;color:var(--blue2);display:flex;align-items:center;gap:7px}
+.card-b{padding:15px}
+
+/* STATS */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sbox{background:#fff;border:1.5px solid var(--border);border-radius:var(--r);padding:13px;text-align:center}
+.snum{font-size:1.9rem;font-weight:800;color:var(--blue);line-height:1}
+.slbl{font-size:.67rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+
+/* FORM */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:.7rem;font-weight:700;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.09em;margin-bottom:6px}
+.field input,.field textarea{width:100%;background:var(--off);border:1.5px solid var(--border);
+  border-radius:var(--rs);padding:12px 13px;color:var(--text);font-family:'Outfit',sans-serif;
+  font-size:.97rem;outline:none;transition:border-color .18s,box-shadow .18s;-webkit-appearance:none}
+.field input:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,.1)}
+.field textarea{resize:vertical;min-height:75px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 17px;border-radius:var(--rs);border:none;font-family:'Outfit',sans-serif;
+  font-size:.88rem;font-weight:700;cursor:pointer;transition:all .16s;letter-spacing:.02em}
+.btn:active{transform:scale(.97)}
+.bprimary{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(26,86,219,.25)}
+.bprimary:hover{background:var(--blue2)}
+.boutline{background:transparent;color:var(--blue);border:1.5px solid var(--blue)}
+.boutline:hover{background:var(--blue3)}
+.bghost{background:var(--off);color:var(--text2);border:1.5px solid var(--border)}
+.bghost:hover{background:var(--blue3)}
+.bgreen{background:var(--gbg);color:var(--green);border:1.5px solid var(--gbrd)}
+.bred{background:var(--rbg);color:var(--red);border:1.5px solid var(--rbrd)}
+.bfull{width:100%}
+.bsm{padding:7px 12px;font-size:.78rem}
+.blg{padding:13px 20px;font-size:.97rem}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;
+  border-radius:20px;font-size:.64rem;font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;border:1px solid;white-space:nowrap}
+.bblue{color:var(--blue);border-color:var(--blue4);background:var(--blue3)}
+.bgreen{color:var(--green);border-color:var(--gbrd);background:var(--gbg)}
+.bred2{color:var(--red);border-color:var(--rbrd);background:var(--rbg)}
+.bamber{color:var(--amber);border-color:var(--abrd);background:var(--abg)}
+.bgray{color:var(--text3);border-color:var(--border);background:var(--off)}
+
+/* SECTION STRIPS */
+.strip{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:var(--rs);
+  font-size:.71rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em;
+  margin:14px 0 8px;border:1.5px solid}
+.snorm{color:var(--green);border-color:var(--gbrd);background:var(--gbg)}
+.slate{color:var(--red);border-color:var(--rbrd);background:var(--rbg)}
+
+/* ROOM CARDS */
+.rc{background:#fff;border:1.5px solid var(--border);border-radius:var(--r);
+  margin-bottom:10px;overflow:hidden;transition:border-color .18s}
+.rc.late{border-color:var(--rbrd)}
+.rc.done{border-color:var(--gbrd)}
+.rc-top{padding:13px 14px;display:flex;align-items:center;gap:10px}
+.rc-num{font-size:1.75rem;font-weight:800;color:var(--blue);line-height:1;min-width:56px}
+.rc-mid{flex:1;min-width:0}
+.rc-srow{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:3px}
+.rc-updby{font-size:.7rem;color:var(--blue2);font-weight:600;margin-top:2px}
+.rc-note{font-size:.75rem;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-btns{display:flex;gap:6px;align-items:center;flex-shrink:0}
+
+/* FD NOTE ROW */
+.note-row{border-top:1px solid var(--border2);padding:11px 14px;background:#F5F9FF}
+.note-lbl{font-size:.67rem;font-weight:700;color:var(--blue);text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:5px}
+.note-inp{width:100%;background:#fff;border:1.5px solid var(--border);border-radius:8px;
+  padding:9px 12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.88rem;outline:none;
+  transition:border-color .18s}
+.note-inp:focus{border-color:var(--blue)}
+.note-inp::placeholder{color:var(--text3);font-style:italic}
+
+/* FD NOTE BUBBLE (inspector) */
+.fd-bubble{margin:0 14px 10px;padding:9px 12px;background:#EEF4FF;
+  border:1.5px solid var(--blue4);border-radius:var(--rs);font-size:.8rem;color:var(--blue2)}
+
+/* KNOCK ROW */
+.knock-row{border-top:1px solid var(--border2);padding:11px 14px;display:flex;gap:8px}
+.knock-btn{flex:1;padding:12px;background:var(--blue3);border:1.5px solid var(--blue4);
+  border-radius:var(--rs);color:var(--blue2);font-family:'Outfit',sans-serif;
+  font-size:.88rem;font-weight:700;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:7px;transition:all .16s}
+.knock-btn:active{transform:scale(.97)}
+.knock-btn.knocked{background:var(--abg);border-color:var(--abrd);color:var(--amber)}
+
+/* CHECKLIST */
+.clist{display:flex;flex-direction:column;gap:7px}
+.crow{display:flex;align-items:center;gap:11px;padding:11px 13px;
+  background:var(--off);border:1.5px solid var(--border);border-radius:var(--rs);
+  cursor:pointer;transition:all .14s;user-select:none}
+.crow:active{transform:scale(.99)}
+.crow.ok{border-color:var(--gbrd);background:#F0FDF4}
+.crow.issue{border-color:var(--rbrd);background:#FFF5F5}
+.cbox{width:22px;height:22px;border:2px solid var(--border);border-radius:6px;
+  flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  font-size:.72rem;font-weight:800;transition:all .14s}
+.crow.ok .cbox{background:var(--green);border-color:var(--green);color:#fff}
+.crow.issue .cbox{background:var(--red);border-color:var(--red);color:#fff}
+.ctxt{font-size:.87rem;flex:1;color:var(--text)}
+.ctag{font-size:.62rem;font-weight:800;padding:2px 7px;border-radius:10px;
+  text-transform:uppercase;letter-spacing:.04em;display:none}
+.crow.ok .ctag{display:block;color:var(--green);background:var(--gbg)}
+.crow.issue .ctag{display:block;color:var(--red);background:var(--rbg)}
+
+/* CONDITION PILLS */
+.cpills{display:flex;gap:8px;margin:10px 0}
+.cpill{flex:1;padding:11px 6px;border-radius:var(--rs);border:1.5px solid var(--border);
+  background:var(--off);color:var(--text3);font-family:'Outfit',sans-serif;
+  font-size:.82rem;font-weight:700;text-align:center;cursor:pointer;transition:all .14s}
+.cpill:active{transform:scale(.97)}
+.cpill.good{background:var(--gbg);border-color:var(--gbrd);color:var(--green)}
+.cpill.fair{background:var(--abg);border-color:var(--abrd);color:var(--amber)}
+.cpill.poor{background:var(--rbg);border-color:var(--rbrd);color:var(--red)}
+
+/* PHOTO */
+.pzone{border:2px dashed var(--blue4);border-radius:var(--r);padding:18px;
+  text-align:center;cursor:pointer;position:relative;transition:all .18s;background:var(--blue3)}
+.pzone:hover{border-color:var(--blue);background:#DDE9FF}
+.pzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.pzone-icon{font-size:1.6rem;margin-bottom:5px}
+.pzone-txt{font-size:.82rem;color:var(--text2);font-weight:600}
+.pthumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.ptw{position:relative;aspect-ratio:1}
+.pth{width:100%;height:100%;object-fit:cover;border-radius:8px;border:1.5px solid var(--border);display:block}
+.prm{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;
+  border:none;border-radius:50%;width:17px;height:17px;font-size:.6rem;
+  display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+/* SECTION LABEL */
+.slbl{font-size:.68rem;font-weight:800;color:var(--text3);text-transform:uppercase;
+  letter-spacing:.1em;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.slbl::after{content:'';flex:1;height:1.5px;background:var(--border2)}
+.divider{height:1px;background:var(--border2);margin:12px 0}
+
+/* BOTTOM SHEET */
+.overlay{position:fixed;inset:0;background:rgba(15,28,63,.55);z-index:300;
+  opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(4px)}
+.overlay.open{opacity:1;pointer-events:all}
+.sheet{position:fixed;bottom:0;left:0;right:0;background:#fff;
+  border-top:2px solid var(--border);border-radius:20px 20px 0 0;z-index:301;
+  transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+  max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.overlay.open .sheet{transform:translateY(0)}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:10px auto 4px}
+.sheet-head{padding:12px 17px 13px;border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:space-between;background:var(--blue3)}
+.sheet-title{font-size:1rem;font-weight:800;color:var(--blue2)}
+.sheet-close{background:#fff;border:1.5px solid var(--border);color:var(--text2);
+  width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:.9rem;
+  display:flex;align-items:center;justify-content:center}
+.sheet-body{padding:16px 17px 36px}
+
+/* TOAST */
+.toast{position:fixed;top:calc(var(--nav) + 10px);left:50%;
+  transform:translateX(-50%) translateY(-14px);background:var(--blue2);color:#fff;
+  padding:10px 18px;border-radius:20px;font-size:.85rem;font-weight:700;
+  z-index:999;opacity:0;pointer-events:none;transition:all .3s cubic-bezier(.34,1.56,.64,1);
+  white-space:nowrap;box-shadow:0 4px 18px rgba(15,28,63,.25);max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--red)}
+.toast.ok{background:var(--green)}
+
+/* BANNER */
+.day-banner{background:var(--blue);color:#fff;text-align:center;padding:13px 16px;
+  font-size:.85rem;font-weight:700;margin-bottom:12px;border-radius:var(--r);
+  display:flex;align-items:center;justify-content:space-between;gap:8px}
+.day-banner button{background:rgba(255,255,255,.2);border:none;color:#fff;
+  border-radius:6px;padding:5px 10px;font-size:.75rem;font-weight:700;cursor:pointer}
+
+/* EMPTY */
+.empty{text-align:center;padding:50px 20px;color:var(--text3)}
+.empty-icon{font-size:3rem;opacity:.2;margin-bottom:12px}
+.empty-txt{font-size:.88rem;line-height:1.7}
+
+/* WARN BOX */
+.warnbox{background:var(--abg);border:1.5px solid var(--abrd);border-radius:var(--rs);
+  padding:12px 14px;font-size:.82rem;color:var(--amber);line-height:1.6;margin-bottom:12px}
+.infobox{background:var(--blue3);border:1.5px solid var(--blue4);border-radius:var(--rs);
+  padding:12px 14px;font-size:.82rem;color:var(--blue2);line-height:1.6;margin-bottom:12px}
+
+/* EXPORT TABLE */
+.etable-wrap{overflow-x:auto;border-radius:var(--r);border:1.5px solid var(--border)}
+.etable{width:100%;border-collapse:collapse;font-size:.78rem}
+.etable th{padding:10px 11px;background:var(--blue3);color:var(--blue2);
+  font-size:.64rem;text-transform:uppercase;letter-spacing:.08em;
+  text-align:left;border-bottom:1.5px solid var(--border);white-space:nowrap}
+.etable td{padding:10px 11px;border-bottom:1px solid var(--border2);color:var(--text2);vertical-align:middle}
+.etable tr:last-child td{border-bottom:none}
+
+/* SETUP STEPS */
+.sstep{display:flex;gap:13px;margin-bottom:18px;align-items:flex-start}
+.sstep-n{width:27px;height:27px;border-radius:50%;background:var(--blue);color:#fff;
+  font-weight:800;font-size:.78rem;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:2px}
+.sstep-t{font-weight:700;font-size:.88rem;margin-bottom:3px;color:var(--text)}
+.sstep-d{font-size:.8rem;color:var(--text3);line-height:1.55}
+.sstep-d a{color:var(--blue)}
+.sstep-d code{background:var(--blue3);color:var(--blue2);padding:1px 6px;border-radius:4px;font-size:.76rem;font-family:monospace}
+
+/* SHAKE */
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="l-icon">🏨</div>
+  <div class="l-title">CheckOut Pro</div>
+  <div class="l-sub">Hotel Checkout Management</div>
+  <div class="l-box">
+    <label class="l-label">Your Name</label>
+    <input class="l-input" id="l-name" type="text" placeholder="Enter your name" autocomplete="name">
+    <label class="l-label">Password</label>
+    <input class="l-input" id="l-pass" type="password" placeholder="• • • • •">
+    <button class="l-btn" id="l-btn">Sign In →</button>
+    <div class="l-err" id="l-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- TOPNAV -->
+  <div class="topnav">
+    <div class="n-logo"><div class="n-icon">🏨</div>CheckOut Pro</div>
+    <div class="n-right">
+      <div class="n-sync"><div class="n-dot off" id="ndot"></div><span id="nsynclbl">Local</span></div>
+      <div class="n-user"><div class="n-avatar" id="navatar">?</div><span id="nusername">User</span></div>
+      <button class="n-logout" id="n-logout-btn">⏏</button>
+    </div>
+  </div>
+
+  <!-- PAGES -->
+  <div class="wrap">
+
+    <!-- FRONT DESK -->
+    <div class="page active" id="page-fd">
+      <div id="fd-warn"></div>
+      <div class="sgrid" id="fd-stats"></div>
+      <div class="card">
+        <div class="card-h"><div class="card-t">➕ Add Room</div>
+          <button class="btn boutline bsm" id="btn-bulk">📋 Bulk Add</button>
+        </div>
+        <div class="card-b">
+          <div class="field">
+            <label>Room Number</label>
+            <input type="text" id="add-room" placeholder="e.g. 204" inputmode="numeric">
+          </div>
+          <button class="btn bprimary bfull" id="btn-add-room">＋ Add Room</button>
+        </div>
+      </div>
+      <div id="fd-list"></div>
+    </div>
+
+    <!-- INSPECTOR -->
+    <div class="page" id="page-insp">
+      <div class="sgrid" id="insp-stats"></div>
+      <div id="insp-list"></div>
+    </div>
+
+    <!-- EXPORT -->
+    <div class="page" id="page-exp">
+      <div class="sgrid" id="exp-stats"></div>
+      <div class="card">
+        <div class="card-b">
+          <button class="btn bprimary bfull" style="margin-bottom:10px" id="btn-export">📊 Download Excel</button>
+          <div class="field"><label>Email Report To</label>
+            <input type="email" id="exp-email" placeholder="manager@hotel.com"></div>
+          <button class="btn boutline bfull" id="btn-email">📧 Send Email</button>
+        </div>
+      </div>
+      <div class="slbl">All Records</div>
+      <div class="etable-wrap">
+        <table class="etable">
+          <thead><tr>
+            <th>Room</th><th>Status</th><th>Condition</th><th>Issues</th>
+            <th>FD Note</th><th>By</th><th>Insp Note</th><th>By</th><th>Late?</th>
+          </tr></thead>
+          <tbody id="exp-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SYNC SETUP -->
+    <div class="page" id="page-setup">
+      <div class="infobox">⚡ <strong>Enable real-time sync</strong> so all staff see updates instantly on any device.</div>
+      <div class="card">
+        <div class="card-h"><div class="card-t">🔥 Firebase Setup (Free)</div></div>
+        <div class="card-b">
+          <div class="sstep"><div class="sstep-n">1</div><div><div class="sstep-t">Create Firebase project</div><div class="sstep-d">Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → Add project → name it → Create</div></div></div>
+          <div class="sstep"><div class="sstep-n">2</div><div><div class="sstep-t">Enable Realtime Database</div><div class="sstep-d">Build → Realtime Database → Create Database → Start in <strong>test mode</strong> → Enable</div></div></div>
+          <div class="sstep"><div class="sstep-n">3</div><div><div class="sstep-t">Get config</div><div class="sstep-d">⚙️ Project Settings → Your apps → Add Web app → Register → Copy <code>firebaseConfig</code></div></div></div>
+          <div class="sstep"><div class="sstep-n">4</div><div><div class="sstep-t">Paste into index.html</div><div class="sstep-d">Open file in Notepad → find <code>REPLACE_WITH_YOUR_API_KEY</code> → replace all 7 values → save → re-upload to GitHub</div></div></div>
+          <div class="sstep"><div class="sstep-n">5</div><div><div class="sstep-t">Done ✅</div><div class="sstep-d">Green dot appears — all devices sync live. No refresh needed.</div></div></div>
+          <div class="warnbox" style="margin-top:8px">💡 Free tier: 1 GB + 10 GB/month transfer — more than enough for daily hotel use.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- .wrap -->
+
+  <!-- BOTTOMNAV -->
+  <div class="botnav">
+    <button class="bn active" data-page="fd"><div class="bn-iw">🛎</div><div class="bn-lbl">Desk</div></button>
+    <button class="bn" data-page="insp"><div class="bn-iw">🔍</div><div class="bn-lbl">Inspector</div><div class="bn-badge" id="insp-badge">0</div></button>
+    <button class="bn" data-page="exp"><div class="bn-iw">📊</div><div class="bn-lbl">Export</div></button>
+    <button class="bn" data-page="setup"><div class="bn-iw">⚙️</div><div class="bn-lbl">Sync</div></button>
+  </div>
+</div><!-- #app -->
+
+<!-- BULK SHEET -->
+<div class="overlay" id="bulk-overlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">📋 Bulk Add Rooms</div>
+      <button class="sheet-close" id="bulk-close">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p style="font-size:.83rem;color:var(--text3);margin-bottom:12px;line-height:1.6">One room number per line.</p>
+      <div class="field"><label>Room Numbers</label>
+        <textarea id="bulk-input" style="min-height:140px;font-family:monospace" placeholder="201&#10;202&#10;203&#10;301"></textarea>
+      </div>
+      <button class="btn bprimary bfull" id="bulk-submit">➕ Add All Rooms</button>
+    </div>
+  </div>
+</div>
+
+<!-- INSPECT SHEET -->
+<div class="overlay" id="insp-overlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="insp-sheet-title">Inspect Room</div>
+      <button class="sheet-close" id="insp-close">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="slbl">Condition</div>
+      <div class="cpills">
+        <div class="cpill" data-cond="Good">✅ Good</div>
+        <div class="cpill" data-cond="Fair">⚠️ Fair</div>
+        <div class="cpill" data-cond="Poor">❌ Poor</div>
+      </div>
+      <div class="slbl">Checklist</div>
+      <div class="clist" id="s-checklist"></div>
+      <div class="slbl">Photos</div>
+      <div class="pzone">
+        <input type="file" id="photo-input" multiple accept="image/*">
+        <div class="pzone-icon">📷</div>
+        <div class="pzone-txt">Tap to upload damage photos</div>
+      </div>
+      <div class="pthumbs" id="s-photos"></div>
+      <div class="slbl">Notes</div>
+      <div class="field"><textarea id="s-notes" placeholder="Describe any issues or observations..."></textarea></div>
+      <button class="btn bprimary bfull blg" style="margin-top:6px" id="insp-submit">✅ Submit Inspection</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONSTANTS & STATE
+// ═══════════════════════════════════════════
+var PASSWORD = '5415e';
+var CHECKLIST_ITEMS = [
+  'Key / Keycard Returned',
+  'Minibar Checked',
+  'TV & Remote OK',
+  'Bathroom Clean',
+  'Towels Accounted',
+  'Furniture Undamaged',
+  'Safe Checked',
+  'No Lost & Found',
+  'AC / Heating OK',
+  'Windows & Blinds OK'
+];
+
+var rooms = [];
+var currentUser = null;
+var fb = null;
+var fbReady = false;
+var inspId = null;
+var inspCond = '';
+var inspCheck = {};
+var inspPhotos = [];
+
+// ═══════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════
+function doLogin() {
+  var name = document.getElementById('l-name').value.trim();
+  var pass = document.getElementById('l-pass').value;
+  var err = document.getElementById('l-err');
+  if (!name) { err.textContent = 'Please enter your name'; return; }
+  if (pass !== PASSWORD) {
+    err.textContent = 'Incorrect password. Please try again.';
+    var box = document.querySelector('.l-box');
+    box.style.animation = 'none';
+    box.offsetHeight;
+    box.style.animation = 'shake .4s ease';
+    return;
+  }
+  currentUser = name;
+  sessionStorage.setItem('co_user', name);
+  err.textContent = '';
+  document.getElementById('login').classList.add('hide');
+  document.getElementById('app').classList.add('show');
+  document.getElementById('nusername').textContent = name;
+  document.getElementById('navatar').textContent = name.charAt(0).toUpperCase();
+  showToast('👋 Welcome, ' + name + '!', 'ok');
+}
+
+function doLogout() {
+  if (!confirm('Log out?')) return;
+  currentUser = null;
+  sessionStorage.removeItem('co_user');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('login').classList.remove('hide');
+  document.getElementById('l-name').value = '';
+  document.getElementById('l-pass').value = '';
+  document.getElementById('l-err').textContent = '';
+}
+
+// Check existing session
+(function() {
+  var u = sessionStorage.getItem('co_user');
+  if (u) {
+    currentUser = u;
+    document.getElementById('login').classList.add('hide');
+    document.getElementById('app').classList.add('show');
+    document.getElementById('nusername').textContent = u;
+    document.getElementById('navatar').textContent = u.charAt(0).toUpperCase();
+  }
+})();
+
+// ═══════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════
+window.addEventListener('fb-ready', function() {
+  fb = window._fb;
+  fbReady = fb && fb.ready;
+  if (fbReady) {
+    fb.onValue(fb.roomsRef, function(snap) {
+      var d = snap.val();
+      rooms = d ? Object.values(d) : [];
+      renderAll();
+    });
+    document.getElementById('ndot').classList.remove('off');
+    document.getElementById('nsynclbl').textContent = 'Live';
+  } else {
+    rooms = loadLocal();
+    renderAll();
+  }
+});
+
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem('co_v5') || '[]'); } catch(e) { return []; }
+}
+
+function saveAll() {
+  if (fbReady) {
+    var obj = {};
+    rooms.forEach(function(r) { obj[r.id] = r; });
+    fb.set(fb.roomsRef, rooms.length ? obj : null).catch(function() { showToast('Sync error', 'err'); });
+  } else {
+    try { localStorage.setItem('co_v5', JSON.stringify(rooms)); } catch(e) {}
+    renderAll();
+  }
+}
+
+function saveOne(r) {
+  if (fbReady) {
+    var rRef = fb.ref(fb.db, 'checkout/rooms/' + r.id);
+    fb.set(rRef, r).catch(function() { showToast('Sync error', 'err'); });
+  } else {
+    var i = rooms.findIndex(function(x) { return x.id === r.id; });
+    if (i >= 0) rooms[i] = r;
+    try { localStorage.setItem('co_v5', JSON.stringify(rooms)); } catch(e) {}
+    renderAll();
+  }
+}
+
+// ═══════════════════════════════════════════
+// DATE RESET
+// ═══════════════════════════════════════════
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+}
+
+function checkDateReset() {
+  var today = todayStr();
+  var saved = localStorage.getItem('co_date');
+  if (saved && saved !== today) {
+    // Archive yesterday
+    try {
+      var arch = JSON.parse(localStorage.getItem('co_archive') || '[]');
+      if (rooms.length) {
+        arch.push({ date: saved, rooms: rooms });
+        if (arch.length > 30) arch.shift();
+        localStorage.setItem('co_archive', JSON.stringify(arch));
+      }
+    } catch(e) {}
+    // Clear
+    rooms = [];
+    try { localStorage.setItem('co_v5', '[]'); } catch(e) {}
+    if (fbReady && fb) fb.set(fb.roomsRef, null).catch(function(){});
+    renderAll();
+    showDayBanner(saved);
+  }
+  localStorage.setItem('co_date', today);
+}
+
+function showDayBanner(prev) {
+  var el = document.getElementById('fd-warn');
+  el.innerHTML = '<div class="day-banner">🌅 New day! ' + prev + ' archived. Room list cleared. <button onclick="this.parentNode.parentNode.innerHTML=\'\'">✕</button></div>';
+}
+
+setInterval(function() {
+  if (todayStr() !== (localStorage.getItem('co_date') || '')) checkDateReset();
+}, 60000);
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+document.querySelector('.botnav').addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-page]');
+  if (!btn) return;
+  var page = btn.dataset.page;
+  document.querySelectorAll('.page').forEach(function(p) { p.classList.remove('active'); });
+  document.querySelectorAll('.bn').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+  renderAll();
+});
+
+// ═══════════════════════════════════════════
+// ADD ROOMS
+// ═══════════════════════════════════════════
+function addRoom() {
+  if (!currentUser) { showToast('Please log in first', 'err'); return; }
+  var num = document.getElementById('add-room').value.trim();
+  if (!num) { showToast('Enter a room number', 'err'); return; }
+  if (rooms.find(function(r) { return r.num === num; })) {
+    showToast('Room ' + num + ' already added', 'err'); return;
+  }
+  var now = new Date();
+  var room = {
+    id: 'r' + Date.now(),
+    num: num,
+    status: 'pending',
+    isLate: now.getHours() >= 11,
+    knocked: false,
+    knockTime: null,
+    knockedBy: null,
+    condition: '',
+    checklist: {},
+    inspNotes: '',
+    fdNote: '',
+    photosCount: 0,
+    addedBy: currentUser,
+    addedAt: now.toISOString(),
+    completedAt: null,
+    completedBy: null,
+    inspectedAt: null,
+    inspectedBy: null,
+    fdNoteBy: null,
+    fdNoteAt: null
+  };
+  rooms.push(room);
+  saveAll();
+  document.getElementById('add-room').value = '';
+  document.getElementById('add-room').focus();
+  showToast('✅ Room ' + num + ' added');
+}
+
+function bulkAdd() {
+  if (!currentUser) return;
+  var lines = document.getElementById('bulk-input').value.split('\n');
+  var added = 0, skip = 0;
+  lines.forEach(function(line) {
+    var num = line.trim();
+    if (!num) return;
+    if (rooms.find(function(r) { return r.num === num; })) { skip++; return; }
+    var now = new Date();
+    rooms.push({
+      id: 'r' + Date.now() + Math.floor(Math.random()*9999),
+      num: num, status: 'pending',
+      isLate: now.getHours() >= 11,
+      knocked: false, knockTime: null, knockedBy: null,
+      condition: '', checklist: {}, inspNotes: '', fdNote: '',
+      photosCount: 0, addedBy: currentUser, addedAt: now.toISOString(),
+      completedAt: null, completedBy: null,
+      inspectedAt: null, inspectedBy: null,
+      fdNoteBy: null, fdNoteAt: null
+    });
+    added++;
+  });
+  saveAll();
+  closeBulk();
+  document.getElementById('bulk-input').value = '';
+  showToast('✅ Added ' + added + ' rooms' + (skip ? ', ' + skip + ' skipped' : ''));
+}
+
+// ═══════════════════════════════════════════
+// ROOM ACTIONS
+// ═══════════════════════════════════════════
+function markOut(id) {
+  var r = rooms.find(function(x) { return x.id === id; });
+  if (!r) return;
+  r.status = 'checked-out';
+  r.isLate = false;
+  r.completedAt = new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+  r.completedBy = currentUser;
+  saveOne(r);
+  showToast('✅ Room ' + r.num + ' checked out');
+}
+
+function deleteRoom(id) {
+  if (!confirm('Remove this room?')) return;
+  rooms = rooms.filter(function(r) { return r.id !== id; });
+  saveAll();
+  showToast('🗑 Room removed');
+}
+
+function saveFdNote(id, val) {
+  var r = rooms.find(function(x) { return x.id === id; });
+  if (!r) return;
+  r.fdNote = val;
+  r.fdNoteBy = currentUser;
+  r.fdNoteAt = new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+  saveOne(r);
+}
+
+function knockRoom(id) {
+  var r = rooms.find(function(x) { return x.id === id; });
+  if (!r) return;
+  r.knocked = true;
+  r.knockTime = new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+  r.knockedBy = currentUser;
+  saveOne(r);
+  showToast('🤛 Knocked — Room ' + r.num);
+}
+
+// ═══════════════════════════════════════════
+// LATE CHECK
+// ═══════════════════════════════════════════
+function checkLate() {
+  if (new Date().getHours() < 11) return;
+  var changed = false;
+  rooms.forEach(function(r) {
+    if (r.status === 'pending' && !r.isLate) { r.isLate = true; changed = true; }
+  });
+  if (changed) saveAll();
+}
+setInterval(checkLate, 60000);
+
+// ═══════════════════════════════════════════
+// INSPECTION
+// ═══════════════════════════════════════════
+function openInsp(id) {
+  var r = rooms.find(function(x) { return x.id === id; });
+  if (!r) return;
+  inspId = id;
+  inspCond = r.condition || '';
+  inspPhotos = [];
+  inspCheck = {};
+  CHECKLIST_ITEMS.forEach(function(k) {
+    inspCheck[k] = (r.checklist && r.checklist[k]) ? r.checklist[k] : null;
+  });
+
+  document.getElementById('insp-sheet-title').textContent = 'Inspect Room ' + r.num;
+
+  // Set condition pills
+  document.querySelectorAll('.cpill').forEach(function(p) {
+    p.className = 'cpill';
+    if (p.dataset.cond === inspCond) p.classList.add(inspCond.toLowerCase());
+  });
+
+  // Build checklist
+  var cl = document.getElementById('s-checklist');
+  cl.innerHTML = '';
+  CHECKLIST_ITEMS.forEach(function(item) {
+    var s = inspCheck[item];
+    var row = document.createElement('div');
+    row.className = 'crow' + (s === 'ok' ? ' ok' : s === 'issue' ? ' issue' : '');
+    row.dataset.item = item;
+    row.innerHTML = '<div class="cbox">' + (s === 'ok' ? '✓' : s === 'issue' ? '✗' : '') + '</div>'
+      + '<div class="ctxt">' + item + '</div>'
+      + '<div class="ctag">' + (s === 'ok' ? 'OK' : s === 'issue' ? 'ISSUE' : '') + '</div>';
+    cl.appendChild(row);
+  });
+
+  // Notes
+  document.getElementById('s-notes').value = r.inspNotes || '';
+  document.getElementById('s-photos').innerHTML = '';
+
+  document.getElementById('insp-overlay').classList.add('open');
+}
+
+function closeInsp() {
+  document.getElementById('insp-overlay').classList.remove('open');
+  inspId = null;
+}
+
+// Checklist click (event delegation)
+document.getElementById('s-checklist').addEventListener('click', function(e) {
+  var row = e.target.closest('.crow');
+  if (!row) return;
+  var item = row.dataset.item;
+  if (!item) return;
+  var cur = inspCheck[item];
+  var nxt = (cur === null) ? 'ok' : (cur === 'ok') ? 'issue' : null;
+  inspCheck[item] = nxt;
+  row.className = 'crow' + (nxt === 'ok' ? ' ok' : nxt === 'issue' ? ' issue' : '');
+  row.querySelector('.cbox').textContent = nxt === 'ok' ? '✓' : nxt === 'issue' ? '✗' : '';
+  row.querySelector('.ctag').textContent = nxt === 'ok' ? 'OK' : nxt === 'issue' ? 'ISSUE' : '';
+});
+
+// Condition pills click
+document.querySelector('.cpills').addEventListener('click', function(e) {
+  var pill = e.target.closest('.cpill');
+  if (!pill) return;
+  inspCond = pill.dataset.cond;
+  document.querySelectorAll('.cpill').forEach(function(p) { p.className = 'cpill'; });
+  pill.classList.add(inspCond.toLowerCase());
+});
+
+// Photo upload
+document.getElementById('photo-input').addEventListener('change', function() {
+  var input = this;
+  Array.from(input.files).forEach(function(file) {
+    if (inspPhotos.length >= 10) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var idx = inspPhotos.length;
+      inspPhotos.push(e.target.result);
+      var wrap = document.createElement('div');
+      wrap.className = 'ptw';
+      wrap.dataset.idx = idx;
+      var img = document.createElement('img');
+      img.className = 'pth';
+      img.src = e.target.result;
+      var btn = document.createElement('button');
+      btn.className = 'prm';
+      btn.textContent = '✕';
+      btn.dataset.rmidx = idx;
+      wrap.appendChild(img);
+      wrap.appendChild(btn);
+      document.getElementById('s-photos').appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+});
+
+// Remove photo
+document.getElementById('s-photos').addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-rmidx]');
+  if (!btn) return;
+  btn.parentNode.remove();
+  // rebuild photos array from remaining thumbs
+  var remaining = [];
+  document.querySelectorAll('#s-photos .ptw img').forEach(function(img) {
+    remaining.push(img.src);
+  });
+  inspPhotos = remaining;
+});
+
+function submitInsp() {
+  if (!inspId) return;
+  var r = rooms.find(function(x) { return x.id === inspId; });
+  if (!r) return;
+  var check = {};
+  Object.assign(check, inspCheck);
+  r.checklist = check;
+  r.condition = inspCond || 'Good';
+  r.inspNotes = document.getElementById('s-notes').value;
+  r.photosCount = inspPhotos.length;
+  r.inspectedAt = new Date().toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'});
+  r.inspectedBy = currentUser;
+  saveOne(r);
+  closeInsp();
+  showToast('✅ Room ' + r.num + ' inspected');
+}
+
+// ═══════════════════════════════════════════
+// RENDER FRONT DESK
+// ═══════════════════════════════════════════
+function renderFD() {
+  var total = rooms.length;
+  var done  = rooms.filter(function(r) { return r.status === 'checked-out'; }).length;
+  var late  = rooms.filter(function(r) { return r.isLate && r.status === 'pending'; }).length;
+  var insp  = rooms.filter(function(r) { return r.condition; }).length;
+
+  document.getElementById('fd-stats').innerHTML =
+    sbox(total, 'Total', '') +
+    sbox(done,  'Out',   'var(--green)') +
+    sbox(late,  'Late',  'var(--red)') +
+    sbox(insp,  'Inspected', 'var(--blue)');
+
+  var warn = document.getElementById('fd-warn');
+  if (!warn.querySelector('.day-banner')) {
+    warn.innerHTML = fbReady ? '' :
+      '<div class="warnbox">⚠️ <strong>Local only</strong> — other devices won\'t see updates. Go to ⚙️ Sync tab to set up Firebase.</div>';
+  }
+
+  var list = document.getElementById('fd-list');
+  if (!rooms.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🏨</div><div class="empty-txt">No rooms added yet.<br>Enter a room number above to get started.</div></div>';
+    return;
+  }
+
+  var norm = rooms.filter(function(r) { return !r.isLate || r.status === 'checked-out'; });
+  var lateR = rooms.filter(function(r) { return r.isLate && r.status === 'pending'; });
+  var html = '';
+
+  if (norm.length) {
+    html += '<div class="strip snorm">⏰ Regular Checkout · ' + norm.length + ' room' + (norm.length !== 1 ? 's' : '') + '</div>';
+    norm.forEach(function(r) { html += buildFDCard(r); });
+  }
+  if (lateR.length) {
+    html += '<div class="strip slate">🔴 Late Checkout · ' + lateR.length + ' room' + (lateR.length !== 1 ? 's' : '') + '</div>';
+    lateR.forEach(function(r) { html += buildFDCard(r); });
+  }
+  list.innerHTML = html;
+}
+
+function buildFDCard(r) {
+  var isDone = r.status === 'checked-out';
+  var isLate = r.isLate && !isDone;
+  var cc = isDone ? 'done' : isLate ? 'late' : '';
+
+  var sb = isDone ? '<span class="badge bgreen">✓ Out</span>'
+    : isLate ? '<span class="badge bred2">🔴 Late</span>'
+    : '<span class="badge bblue">⏳ Pending</span>';
+
+  var cb = '';
+  if (r.condition) {
+    var bc = r.condition === 'Good' ? 'bgreen' : r.condition === 'Fair' ? 'bamber' : 'bred2';
+    cb = '<span class="badge ' + bc + '">' + r.condition + '</span>';
+  }
+
+  var kb = r.knocked ? '<span class="badge bamber">🤛 ' + (r.knockTime||'') + '</span>' : '';
+
+  var upd = '';
+  if (r.completedBy) {
+    upd = '<div class="rc-updby">👤 Out by <strong>' + xe(r.completedBy) + '</strong> · ' + (r.completedAt||'') + '</div>';
+  } else if (r.fdNoteBy && r.fdNote) {
+    upd = '<div class="rc-updby">📝 Note by <strong>' + xe(r.fdNoteBy) + '</strong> · ' + (r.fdNoteAt||'') + '</div>';
+  } else if (r.addedBy) {
+    upd = '<div class="rc-updby">➕ Added by <strong>' + xe(r.addedBy) + '</strong></div>';
+  }
+
+  var notePreview = r.fdNote ? '<div class="rc-note">📝 ' + xe(r.fdNote) + '</div>' : '';
+  var outBtn = isDone ? '' : '<button class="btn bgreen bsm" data-action="out" data-id="' + r.id + '">✓ Out</button>';
+  var noteVal = xe(r.fdNote);
+
+  return '<div class="rc ' + cc + '" data-roomid="' + r.id + '">'
+    + '<div class="rc-top">'
+    +   '<div class="rc-num">' + r.num + '</div>'
+    +   '<div class="rc-mid">'
+    +     '<div class="rc-srow">' + sb + cb + kb + '</div>'
+    +     upd + notePreview
+    +   '</div>'
+    +   '<div class="rc-btns">'
+    +     outBtn
+    +     '<button class="btn bghost bsm" data-action="del" data-id="' + r.id + '">✕</button>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="note-row">'
+    +   '<div class="note-lbl">📝 Front Desk Note</div>'
+    +   '<input class="note-inp" data-noteid="' + r.id + '" value="' + noteVal + '" placeholder="Write a note or review for this room…">'
+    + '</div>'
+    + '</div>';
+}
+
+// FD list event delegation
+document.getElementById('fd-list').addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  var id = btn.dataset.id;
+  var action = btn.dataset.action;
+  if (action === 'out') markOut(id);
+  if (action === 'del') deleteRoom(id);
+});
+
+document.getElementById('fd-list').addEventListener('change', function(e) {
+  var inp = e.target.closest('[data-noteid]');
+  if (!inp) return;
+  saveFdNote(inp.dataset.noteid, inp.value);
+});
+
+document.getElementById('fd-list').addEventListener('blur', function(e) {
+  var inp = e.target.closest('[data-noteid]');
+  if (!inp) return;
+  saveFdNote(inp.dataset.noteid, inp.value);
+}, true);
+
+// ═══════════════════════════════════════════
+// RENDER INSPECTOR
+// ═══════════════════════════════════════════
+function renderInsp() {
+  var pending = rooms.filter(function(r) { return !r.condition && r.status !== 'checked-out'; }).length;
+  var badge = document.getElementById('insp-badge');
+  badge.style.display = pending > 0 ? 'flex' : 'none';
+  badge.textContent = pending;
+
+  var done   = rooms.filter(function(r) { return r.condition; }).length;
+  var issues = rooms.reduce(function(a,r) {
+    return a + Object.values(r.checklist||{}).filter(function(v) { return v === 'issue'; }).length;
+  }, 0);
+
+  document.getElementById('insp-stats').innerHTML =
+    sbox(pending, 'To Inspect', 'var(--red)') +
+    sbox(done,    'Done',       'var(--green)') +
+    sbox(issues,  'Issues',     'var(--amber)') +
+    sbox(rooms.length, 'Total', '');
+
+  var list = document.getElementById('insp-list');
+  if (!rooms.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-txt">No rooms yet.<br>Front desk adds rooms first.</div></div>';
+    return;
+  }
+
+  var sorted = rooms.slice().sort(function(a,b) {
+    if (!a.condition && b.condition) return -1;
+    if (a.condition && !b.condition) return 1;
+    return 0;
+  });
+
+  var html = '';
+  sorted.forEach(function(r) {
+    var isDone = !!r.condition;
+    var isLate = r.isLate && r.status === 'pending';
+    var ic = Object.values(r.checklist||{}).filter(function(v) { return v === 'issue'; }).length;
+    var cc = isDone ? 'done' : isLate ? 'late' : '';
+
+    var sb = isDone ? '<span class="badge bgreen">✓ Inspected</span>'
+      : isLate ? '<span class="badge bred2">🔴 Late</span>'
+      : '<span class="badge bblue">⏳ Pending</span>';
+
+    var cb = '';
+    if (isDone && r.condition) {
+      var bc = r.condition === 'Good' ? 'bgreen' : r.condition === 'Fair' ? 'bamber' : 'bred2';
+      cb = '<span class="badge ' + bc + '">' + r.condition + '</span>';
+    }
+
+    var ib = isDone
+      ? (ic > 0 ? '<span class="badge bred2">⚠️ ' + ic + '</span>' : '<span class="badge bgreen">✓ Clean</span>')
+      : '';
+
+    var upd = '';
+    if (r.inspectedBy) {
+      upd = '<div class="rc-updby">🔍 Inspected by <strong>' + xe(r.inspectedBy) + '</strong> · ' + (r.inspectedAt||'') + '</div>';
+    } else if (r.knockedBy) {
+      upd = '<div class="rc-updby">🤛 Knocked by <strong>' + xe(r.knockedBy) + '</strong></div>';
+    }
+
+    var fdBubble = r.fdNote
+      ? '<div class="fd-bubble">💬 <strong>FD:</strong> ' + xe(r.fdNote) + (r.fdNoteBy ? ' <em>— ' + xe(r.fdNoteBy) + '</em>' : '') + '</div>'
+      : '';
+
+    var knockLbl = r.knocked ? ('🚪 Knocked ' + (r.knockTime||'')) : '🤛 Knock';
+    var knockCls = r.knocked ? 'knock-btn knocked' : 'knock-btn';
+    var inspLbl = isDone ? '✏️ Re-inspect' : '🔍 Inspect';
+
+    html += '<div class="rc ' + cc + '">'
+      + '<div class="rc-top">'
+      +   '<div class="rc-num">' + r.num + '</div>'
+      +   '<div class="rc-mid">'
+      +     '<div class="rc-srow">' + sb + cb + ib + '</div>'
+      +     upd
+      +   '</div>'
+      + '</div>'
+      + fdBubble
+      + '<div class="knock-row">'
+      +   '<button class="' + knockCls + '" data-action="knock" data-id="' + r.id + '">' + knockLbl + '</button>'
+      +   '<button class="btn bprimary" style="flex:1" data-action="inspect" data-id="' + r.id + '">' + inspLbl + '</button>'
+      + '</div>'
+      + '</div>';
+  });
+  list.innerHTML = html;
+}
+
+// Inspector list event delegation
+document.getElementById('insp-list').addEventListener('click', function(e) {
+  var btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  var id = btn.dataset.id;
+  var action = btn.dataset.action;
+  if (action === 'knock') knockRoom(id);
+  if (action === 'inspect') openInsp(id);
+});
+
+// ═══════════════════════════════════════════
+// RENDER EXPORT
+// ═══════════════════════════════════════════
+function renderExp() {
+  var total  = rooms.length;
+  var done   = rooms.filter(function(r) { return r.status === 'checked-out'; }).length;
+  var late   = rooms.filter(function(r) { return r.isLate; }).length;
+  var issues = rooms.reduce(function(a,r) {
+    return a + Object.values(r.checklist||{}).filter(function(v) { return v === 'issue'; }).length;
+  }, 0);
+
+  document.getElementById('exp-stats').innerHTML =
+    sbox(total, 'Total', '') + sbox(done, 'Out', 'var(--green)') +
+    sbox(late,  'Late',  'var(--red)') + sbox(issues, 'Issues', 'var(--amber)');
+
+  var tbody = document.getElementById('exp-tbody');
+  if (!rooms.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:28px;color:var(--text3)">No records yet</td></tr>';
+    return;
+  }
+  var html = '';
+  rooms.forEach(function(r) {
+    var ic = Object.values(r.checklist||{}).filter(function(v) { return v === 'issue'; }).length;
+    var sc = r.status === 'checked-out'
+      ? '<span class="badge bgreen">Out</span>'
+      : '<span class="badge bblue">Pending</span>';
+    var cc = '';
+    if (r.condition) {
+      var bc = r.condition === 'Good' ? 'bgreen' : r.condition === 'Fair' ? 'bamber' : 'bred2';
+      cc = '<span class="badge ' + bc + '">' + r.condition + '</span>';
+    }
+    var lc = r.isLate
+      ? '<span class="badge bred2">Late</span>'
+      : '<span class="badge bgreen">On time</span>';
+    var fdBy = r.fdNoteBy ? '<span class="badge bblue">' + xe(r.fdNoteBy) + '</span>' : '—';
+    var inBy = r.inspectedBy ? '<span class="badge bgreen">' + xe(r.inspectedBy) + '</span>' : '—';
+    html += '<tr>'
+      + '<td><strong style="color:var(--blue)">' + r.num + '</strong></td>'
+      + '<td>' + sc + '</td>'
+      + '<td>' + (cc||'—') + '</td>'
+      + '<td>' + (ic||'—') + '</td>'
+      + '<td style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + xe(r.fdNote||'—') + '</td>'
+      + '<td>' + fdBy + '</td>'
+      + '<td style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + xe(r.inspNotes||'—') + '</td>'
+      + '<td>' + inBy + '</td>'
+      + '<td>' + lc + '</td>'
+      + '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════
+// EXCEL
+// ═══════════════════════════════════════════
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { showToast('Excel library not loaded', 'err'); return; }
+  if (!rooms.length) { showToast('No rooms to export', 'err'); return; }
+  var wb = XLSX.utils.book_new();
+  var data = rooms.map(function(r, i) {
+    var issues = Object.entries(r.checklist||{}).filter(function(e) { return e[1] === 'issue'; }).map(function(e) { return e[0]; }).join(', ') || 'None';
+    return {
+      '#': i+1, 'Room': r.num,
+      'Status': r.status === 'checked-out' ? 'Checked Out' : 'Pending',
+      'Late': r.isLate ? 'YES' : 'No',
+      'Knocked': r.knocked ? 'Yes by ' + (r.knockedBy||'') + ' at ' + (r.knockTime||'') : 'No',
+      'Condition': r.condition||'',
+      'Issues': issues,
+      'FD Note': r.fdNote||'',
+      'FD Note By': r.fdNoteBy||'',
+      'Insp Notes': r.inspNotes||'',
+      'Inspected By': r.inspectedBy||'',
+      'Added By': r.addedBy||'',
+      'Checked Out By': r.completedBy||'',
+      'Checked Out At': r.completedAt||'',
+      'Photos': r.photosCount||0
+    };
+  });
+  var ws = XLSX.utils.json_to_sheet(data);
+  ws['!cols'] = Object.keys(data[0]).map(function(k) { return {wch: Math.max(k.length+2, 14)}; });
+  XLSX.utils.book_append_sheet(wb, ws, 'Checkout Records');
+  var done = rooms.filter(function(r) { return r.status === 'checked-out'; }).length;
+  var late = rooms.filter(function(r) { return r.isLate; }).length;
+  var iss  = rooms.reduce(function(a,r) { return a + Object.values(r.checklist||{}).filter(function(v) { return v === 'issue'; }).length; }, 0);
+  var ws2 = XLSX.utils.aoa_to_sheet([
+    ['CHECKOUT SUMMARY'], ['Generated', new Date().toLocaleString()], [''],
+    ['Total Rooms', rooms.length], ['Checked Out', done],
+    ['Pending', rooms.length-done], ['Late', late], ['Issues', iss]
+  ]);
+  ws2['!cols'] = [{wch:22},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Summary');
+  XLSX.writeFile(wb, 'Checkout_' + new Date().toISOString().slice(0,10) + '.xlsx');
+  showToast('📊 Excel downloaded!', 'ok');
+}
+
+function emailReport() {
+  var email = document.getElementById('exp-email').value.trim();
+  if (!email) { showToast('Enter an email address', 'err'); return; }
+  exportExcel();
+  var done = rooms.filter(function(r) { return r.status === 'checked-out'; }).length;
+  var late = rooms.filter(function(r) { return r.isLate && r.status === 'pending'; }).length;
+  var s = encodeURIComponent('Checkout Report – ' + new Date().toLocaleDateString());
+  var b = encodeURIComponent('Checkout Report\nDate: ' + new Date().toLocaleDateString() + '\nTotal: ' + rooms.length + '\nOut: ' + done + '\nPending: ' + (rooms.length-done) + '\nLate: ' + late + '\n\nExcel file downloaded. Please attach.\n— CheckOut Pro');
+  window.location.href = 'mailto:' + email + '?subject=' + s + '&body=' + b;
+  showToast('📧 Email client opened!', 'ok');
+}
+
+// ═══════════════════════════════════════════
+// SHEETS (MODALS)
+// ═══════════════════════════════════════════
+function openBulk()  { document.getElementById('bulk-overlay').classList.add('open'); }
+function closeBulk() { document.getElementById('bulk-overlay').classList.remove('open'); }
+
+document.getElementById('bulk-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeBulk();
+});
+document.getElementById('insp-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeInsp();
+});
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+function sbox(n, lbl, color) {
+  var style = color ? ' style="color:' + color + '"' : '';
+  return '<div class="sbox"><div class="snum"' + style + '>' + n + '</div><div class="slbl">' + lbl + '</div></div>';
+}
+
+function xe(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '') + ' show';
+  clearTimeout(t._t);
+  t._t = setTimeout(function() { t.classList.remove('show'); }, 2800);
+}
+
+function renderAll() { renderFD(); renderInsp(); renderExp(); }
+
+// ═══════════════════════════════════════════
+// WIRE UP BUTTONS
+// ═══════════════════════════════════════════
+document.getElementById('l-btn').addEventListener('click', doLogin);
+document.getElementById('l-pass').addEventListener('keydown', function(e) { if (e.key === 'Enter') doLogin(); });
+document.getElementById('l-name').addEventListener('keydown', function(e) { if (e.key === 'Enter') document.getElementById('l-pass').focus(); });
+document.getElementById('n-logout-btn').addEventListener('click', doLogout);
+document.getElementById('btn-add-room').addEventListener('click', addRoom);
+document.getElementById('add-room').addEventListener('keydown', function(e) { if (e.key === 'Enter') addRoom(); });
+document.getElementById('btn-bulk').addEventListener('click', openBulk);
+document.getElementById('bulk-close').addEventListener('click', closeBulk);
+document.getElementById('bulk-submit').addEventListener('click', bulkAdd);
+document.getElementById('insp-close').addEventListener('click', closeInsp);
+document.getElementById('insp-submit').addEventListener('click', submitInsp);
+document.getElementById('btn-export').addEventListener('click', exportExcel);
+document.getElementById('btn-email').addEventListener('click', emailReport);
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  checkDateReset();
+  checkLate();
+  // Fallback if Firebase doesn't load within 3.5s
+  setTimeout(function() {
+    if (!fb) {
+      rooms = loadLocal();
+      renderAll();
+    }
+  }, 3500);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
